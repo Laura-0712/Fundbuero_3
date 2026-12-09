@@ -1,0 +1,99 @@
+@startuml
+title Fundbuero-App - Aktivitaetsdiagramm (implementierter Main-Ablauf)
+
+start
+
+|Testcode: Main.main|
+:Demo-Daten anlegen\n(Tom und Lena);
+note right
+  Simulation/Testcode: Main erzeugt Beispieldaten
+  und schreibt Zwischenergebnisse auf die Konsole.
+  Es gibt keine persistente Speicherung im gezeigten Ablauf.
+end note
+
+|Fachlogik: Nutzer|
+:Nutzer erzeugen;
+:Leere Listen fuer Fundmeldungen\nund Anfragen initialisieren;
+
+|Testcode: Main.main|
+:Fundmeldung rucksack anlegen;
+
+|Fachlogik: Fundmeldung|
+:Attribute setzen;
+:Status = GEMELDET setzen;
+|Fachlogik: Nutzer|
+:Fundmeldung zur Finder-Liste hinzufuegen\n(Finder vorhanden; Duplikatpruefung);
+
+|Testcode: Main.main|
+:Rueckgabeanfrage anlegen;
+
+|Fachlogik: RueckgabeAnfrage|
+:Attribute setzen;
+:Status = ENTWURF setzen;
+|Fachlogik: Nutzer|
+:Anfrage zur Nutzerliste hinzufuegen\n(Suchende vorhanden; Duplikatpruefung);
+
+|Testcode: Main.main|
+:anfrage.einreichen() aufrufen;
+
+|Fachlogik: RueckgabeAnfrage|
+if (Status ENTWURF,\nFundmeldung GEMELDET,\nNachweis nicht leer und\nSuchende nicht Finder?) then (alle Bedingungen erfuellt)
+  :Anfragestatus = ANGEFRAGT setzen;
+  |Fachlogik: Fundmeldung|
+  :Fundstatus = BEANSPRUCHT setzen;
+endif
+
+|Testcode: Main.main|
+:Eigentumsnachweis pruefen;
+
+|Fachlogik: Fundmeldung|
+:Sicherheitsmerkmal und Angabe trimmen\nund ohne Beachtung der Gross-/Kleinschreibung vergleichen;
+
+|Testcode: Main.main|
+if (Pruefergebnis true?) then (ja)
+  :anfrage.bestaetigen() aufrufen;
+  |Fachlogik: RueckgabeAnfrage|
+  if (Status ANGEFRAGT\nund Fundmeldung vorhanden?) then (ja)
+    :Anfragestatus = BESTAETIGT setzen;
+    |Fachlogik: Fundmeldung|
+    :Fundstatus = ABHOLBEREIT setzen;
+  endif
+endif
+
+|Testcode: Main.main|
+:anfrage.rueckgabeBestaetigen() aufrufen;
+
+|Fachlogik: RueckgabeAnfrage|
+if (Status BESTAETIGT\nund Fundmeldung vorhanden?) then (ja)
+  :Anfragestatus = ABGESCHLOSSEN setzen;
+  |Fachlogik: Fundmeldung|
+  :Fundstatus = ZURUECKGEGEBEN setzen;
+endif
+
+|Testcode: Main.main|
+:Stornierung nach Rueckgabe abfragen;
+
+|Fachlogik: RueckgabeAnfrage|
+if (Status ANGEFRAGT oder BESTAETIGT\nund Fundmeldung vorhanden?) then (ja)
+  :Anfragestatus = STORNIERT setzen;
+  |Fachlogik: Fundmeldung|
+  :Fundstatus = GEMELDET setzen;
+else (nein)
+  |Testcode: Main.main|
+  :Im Main-Szenario: false,\nda Status ABGESCHLOSSEN ist;
+endif
+
+stop
+
+note bottom
+  Der Main-Ablauf verwendet Beispieldaten und ist eine Simulation.
+  Der separate Selbst-Beanspruchungs-Test aus Main ist als Fehlerfall
+  gemaess Diagrammauftrag nicht dargestellt.
+
+  Implementiert, aber im Main-Ablauf nicht aufgerufen:
+  RueckgabeAnfrage.ablehnen() und Fundmeldung.archivieren().
+  Im betrachteten Java-Code sind keine offenen/unimplementierten
+  Funktionen erkennbar. Es sind keine Schleifen implementiert.
+  Nicht erfolgreiche/ungueltige Eingabezweige sind bewusst ausgelassen.
+end note
+@enduml
