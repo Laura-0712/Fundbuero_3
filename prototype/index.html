@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fundbüro – R1 Klick-Prototyp</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --card: #ffffff;
+    --ink: #1c1917;
+    --muted: #6b6762;
+    --line: #e8e6e1;
+    --accent: #0f766e;
+    --accent-soft: #e7f5f2;
+    --warn-soft: #fdf6e3;
+    --danger: #b42318;
+    --radius: 14px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .wrap { width: min(760px, 100%); margin: 0 auto; padding: 0 20px; }
+
+  /* Kopf */
+  .top { padding: 22px 0 8px; }
+  .top .wrap { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .logo { font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; background: none; border: 0; padding: 0; }
+  .logo span { color: var(--accent); }
+  .tag { color: var(--muted); font-size: .82rem; }
+
+  /* Ablaufleiste */
+  .steps { list-style: none; display: flex; justify-content: space-between; margin: 18px 0 22px; padding: 0; }
+  .steps li { flex: 1; position: relative; text-align: center; }
+  .steps li + li::before { content: ""; position: absolute; top: 15px; right: 50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
+  .steps li.done + li::before, .steps li.cur::before { background: var(--accent); }
+  .steps button { position: relative; z-index: 1; background: none; border: 0; padding: 0; display: grid; justify-items: center; gap: 6px; width: 100%; }
+  .steps .n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 2px solid var(--line); font-size: .85rem; font-weight: 700; color: var(--muted); }
+  .steps .l { font-size: .74rem; color: var(--muted); line-height: 1.2; }
+  .steps li.cur .n { border-color: var(--accent); color: var(--accent); }
+  .steps li.cur .l { color: var(--ink); font-weight: 650; }
+  .steps li.done .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .steps li.done .n::before { content: "✓"; }
+  .steps li.done .n span { display: none; }
+  @media (max-width: 560px) { .steps .l { display: none; } .steps li.cur .l { display: block; position: absolute; top: 40px; left: 50%; transform: translateX(-50%); white-space: nowrap; } .steps { margin-bottom: 40px; } }
+
+  /* Karte */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(20px, 4vw, 34px); box-shadow: 0 1px 2px rgba(28, 25, 23, .04), 0 10px 30px rgba(28, 25, 23, .04); }
+  .who { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 4px 12px 4px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .82rem; font-weight: 650; }
+  .who i { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-style: normal; display: grid; place-items: center; font-size: .72rem; }
+  .eyebrow { margin: 0 0 4px; color: var(--muted); font-size: .76rem; letter-spacing: .04em; }
+  h2 { margin: 0 0 8px; font-size: clamp(1.45rem, 4vw, 1.85rem); line-height: 1.2; letter-spacing: -.02em; }
+  h3 { margin: 26px 0 8px; font-size: 1rem; }
+  p { margin: 6px 0 12px; }
+  .muted { color: var(--muted); }
+  .small { font-size: .86rem; }
+
+  .notice { margin: 0 0 18px; padding: 11px 14px; border-radius: 10px; background: var(--accent-soft); color: #0b5a53; font-size: .92rem; font-weight: 550; }
+  .notice.warn { background: var(--warn-soft); color: #7a5b0a; }
+  .notice.err { background: #fdecea; color: var(--danger); }
+
+  /* Formulare */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+  .field { display: grid; gap: 6px; margin: 14px 0; }
+  .field > label { font-size: .88rem; font-weight: 650; }
+  .field input:not([type=checkbox]), .field select, .field textarea { width: 100%; padding: 11px 12px; border: 1px solid #d6d3cd; border-radius: 10px; background: #fff; }
+  .field textarea { min-height: 88px; resize: vertical; }
+  .field input[readonly] { background: #f3f2ef; color: var(--muted); }
+  .field input:focus, .field select:focus, .field textarea:focus, button:focus-visible { outline: 3px solid rgba(15, 118, 110, .28); outline-offset: 1px; border-color: var(--accent); }
+  .req { color: var(--danger); }
+  .check { display: flex; gap: 10px; align-items: center; margin: 14px 0; font-weight: 550; }
+  .check input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+  /* Knöpfe */
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 20px; border-radius: 10px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font-weight: 650; transition: transform .05s, background .15s; }
+  .btn:hover:not(:disabled) { background: #3a3631; }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn.ghost { background: #fff; color: var(--ink); border-color: #d6d3cd; }
+  .btn.ghost:hover:not(:disabled) { background: #f3f2ef; }
+  .btn.danger { background: #fff; color: var(--danger); border-color: #e7b5b0; }
+  .btn.danger:hover:not(:disabled) { background: #fdecea; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Bausteine */
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  @media (max-width: 560px) { .pair { grid-template-columns: 1fr; } }
+  .tile { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fcfcfb; }
+  .tile b { display: block; margin-bottom: 2px; }
+  .tile p { margin: 2px 0; font-size: .92rem; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #efeeea; font-size: .78rem; font-weight: 650; }
+  .pill.ok { background: var(--accent-soft); color: var(--accent); }
+  .push { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: #1c1917; color: #fff; margin: 14px 0; }
+  .push .ic { flex: none; width: 34px; height: 34px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+  .push small { display: block; color: #b9b5ae; }
+  .score { display: flex; align-items: baseline; gap: 10px; margin: 20px 0 8px; }
+  .score b { font-size: 2.3rem; letter-spacing: -.03em; line-height: 1; }
+  .score span { color: var(--muted); }
+  .bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 100%; background: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .chips span { padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: #0b5a53; font-size: .82rem; font-weight: 600; }
+  .box { margin-top: 20px; padding: 16px 18px; border: 1px solid #cfe7e2; border-radius: 12px; background: #f4fbf9; }
+  .box h3 { margin-top: 0; color: #0b5a53; }
+  .quote { padding: 14px 16px; border-left: 3px solid var(--accent); background: #f7faf9; border-radius: 4px 10px 10px 4px; }
+  .quote p { margin: 2px 0; }
+  .divider { border: 0; height: 1px; background: var(--line); margin: 26px 0; }
+  dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; margin: 8px 0 0; font-size: .92rem; }
+  dt { color: var(--muted); } dd { margin: 0; font-weight: 550; }
+  @media (max-width: 560px) { dl { grid-template-columns: 1fr; gap: 0; } dd { margin-bottom: 8px; } }
+  .qr-wrap { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+  .qr { width: 152px; height: 152px; display: grid; grid-template-columns: repeat(21, 1fr); padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .qr span { background: #fff; } .qr span.on { background: #1c1917; }
+  .hero { padding: 6px 0 2px; }
+  .hero ol { margin: 14px 0; padding-left: 20px; color: var(--muted); } .hero li { margin: 4px 0; }
+
+  /* Navigation unten */
+  .pager { display: flex; justify-content: space-between; gap: 10px; margin: 18px 0 0; }
+  .pager[hidden] { display: none; }
+  .foot { margin: 22px 0 40px; text-align: center; color: var(--muted); font-size: .8rem; }
+  .screen { display: none; } .screen.active { display: block; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <button class="logo" type="button" data-go="start" aria-label="Zur Startseite">Fund<span>büro</span></button>
+    <span class="tag">Klick-Prototyp · Release 1 · Beispieldaten</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav aria-label="Ablauf des Szenarios">
+    <ol class="steps" id="steps">
+      <li data-step="konto"><button type="button" data-go="konto"><span class="n"><span>1</span></span><span class="l">Konto</span></button></li>
+      <li data-step="verlust"><button type="button" data-go="verlust"><span class="n"><span>2</span></span><span class="l">Verlust</span></button></li>
+      <li data-step="fund"><button type="button" data-go="fund"><span class="n"><span>3</span></span><span class="l">Fund</span></button></li>
+      <li data-step="treffer"><button type="button" data-go="treffer"><span class="n"><span>4</span></span><span class="l">Treffer</span></button></li>
+      <li data-step="abholung"><button type="button" data-go="abholung"><span class="n"><span>5</span></span><span class="l">Nachweis &amp; QR</span></button></li>
+      <li data-step="verwaltung"><button type="button" data-go="verwaltung"><span class="n"><span>6</span></span><span class="l">Herausgabe</span></button></li>
+    </ol>
+  </nav>
+
+  <main class="card">
+    <div id="who" class="who" hidden></div>
+    <p id="statusMessage" class="notice" role="status" aria-live="polite" hidden></p>
+
+    <!-- Start -->
+    <section id="screen-start" class="screen active">
+      <div class="hero">
+        <p class="eyebrow">Szenario</p>
+        <h2>Lenas Rucksack kommt zurück</h2>
+        <p>Lena verliert ihren Rucksack in der S-Bahn und meldet den Verlust. Tom findet ihn und meldet den Fund. Nach dem Treffer weist Lena ihr Eigentum nach und holt den Rucksack im Fundbüro ab.</p>
+        <ol>
+          <li>Anmelden, Verlust melden (Lena)</li>
+          <li>Fund melden (Tom)</li>
+          <li>Treffer ansehen, Eigentum nachweisen, QR-Code erhalten (Lena)</li>
+          <li>Herausgabe dokumentieren (Klaus, Fundbüro)</li>
+        </ol>
+        <div class="row">
+          <button class="btn" type="button" data-go="konto">Szenario starten</button>
+        </div>
+        <p class="muted small" style="margin-top:22px">Die Abholung findet zu den Öffnungszeiten statt. Terminbuchung, Vertretung und Suche gehören nicht zu Release 1.</p>
+      </div>
+    </section>
+
+    <!-- 1 Konto -->
+    <section id="screen-konto" class="screen">
+      <p class="eyebrow">PB-05 · PB-11 · US11 · F-010</p>
+      <h2>Anmelden</h2>
+      <p class="muted">Lena meldet sich an, damit ihre Meldungen ihr zugeordnet werden. Die Anmeldung ist nur simuliert.</p>
+      <form id="accountForm">
+        <div class="grid-2">
+          <div class="field"><label for="accountName">Name</label><input id="accountName" autocomplete="name" value="Lena Hoffmann"></div>
+          <div class="field"><label for="accountEmail">E-Mail</label><input id="accountEmail" type="email" autocomplete="email" value="lena@example.test" required></div>
+        </div>
+        <div class="field"><label for="accountPassword">Passwort</label><input id="accountPassword" type="password" autocomplete="current-password" value="beispiel123" required></div>
+        <div class="row">
+          <button class="btn" type="submit">Anmelden</button>
+          <button class="btn ghost" type="button" id="registerButton">Registrieren</button>
+        </div>
+      </form>
+      <p class="muted small" style="margin-top:18px">Demo: Es gibt kein echtes Konto und keine Passwortprüfung.</p>
+    </section>
+
+    <!-- 2 Verlust -->
+    <section id="screen-verlust" class="screen">
+      <p class="eyebrow">PB-01 · US1 · F-020</p>
+      <h2>Verlust melden</h2>
+      <p class="muted">Lena hat ihren Rucksack vermutlich auf der Heimfahrt in der S-Bahn liegen lassen.</p>
+      <form id="lossForm">
+        <div class="grid-2">
+          <div class="field">
+            <label for="lossCategory">Kategorie <span class="req">*</span></label>
+            <select id="lossCategory" required>
+              <option value="">Bitte auswählen</option>
+              <option selected>Tasche/Rucksack</option><option>Schlüssel</option><option>Kleidung</option><option>Sonstiges</option>
+            </select>
+          </div>
+          <div class="field"><label for="lossLocation">Verlustort <span class="req">*</span></label><input id="lossLocation" value="S-Bahn Linie S3, Richtung Innenstadt" required></div>
+        </div>
+        <div class="field"><label for="lossDescription">Beschreibung <span class="req">*</span></label><textarea id="lossDescription" required>Schwarzer Eastpak-Rucksack mit rotem Anhänger am Reißverschluss; darin Laptop, Studentenausweis und Ladekabel.</textarea></div>
+        <div class="field"><label for="lossTime">Ungefährer Zeitraum</label><input id="lossTime" value="17:30–18:15 Uhr"></div>
+        <div class="field"><label for="lossPhoto">Foto (optional)</label><input id="lossPhoto" type="file" accept="image/*"></div>
+        <div class="row"><button class="btn" type="submit">Verlust absenden</button></div>
+      </form>
+      <div id="lossReceipt" class="box" hidden>
+        <h3>Verlustmeldung gespeichert</h3>
+        <p>Meldenummer <b>VM-2026-0142</b> · Status <span class="pill">Offen</span></p>
+      </div>
+    </section>
+
+    <!-- 3 Fund -->
+    <section id="screen-fund" class="screen">
+      <p class="eyebrow">PB-02 · US2 · F-030</p>
+      <h2>Fund melden</h2>
+      <p class="muted">Um 20:10 Uhr findet Tom den Rucksack an der Endhaltestelle.</p>
+      <form id="foundForm">
+        <div class="grid-2">
+          <div class="field">
+            <label for="foundCategory">Kategorie <span class="req">*</span></label>
+            <select id="foundCategory" required><option selected>Tasche/Rucksack</option><option>Schlüssel</option><option>Kleidung</option><option>Sonstiges</option></select>
+          </div>
+          <div class="field"><label for="foundTime">Uhrzeit des Fundes</label><input id="foundTime" value="20:10 Uhr"></div>
+        </div>
+        <div class="field"><label for="foundDescription">Beschreibung <span class="req">*</span></label><textarea id="foundDescription" required>Schwarzer Rucksack, Marke Eastpak, roter Anhänger am Reißverschluss.</textarea></div>
+        <div class="field">
+          <label for="foundLocation">Standort</label>
+          <input id="foundLocation" value="S-Bahn-Endhaltestelle (automatisch erfasst, simuliert)" readonly>
+        </div>
+        <div class="field">
+          <label for="foundPhoto">Foto (optional)</label>
+          <input id="foundPhoto" type="file" accept="image/*">
+          <span id="photoState" class="muted small">Kein Foto ausgewählt. Die Meldung geht auch ohne Foto.</span>
+        </div>
+        <div class="row">
+          <button class="btn" type="submit">Fund absenden</button>
+          <button class="btn ghost" type="button" id="samplePhotoButton">Beispielfoto verwenden</button>
+        </div>
+      </form>
+      <div id="foundReceipt" class="box" hidden>
+        <h3>Fundmeldung gespeichert</h3>
+        <p>Fundsache <b>FM-2026-0087</b> · Das System hat die Meldung mit offenen Verlustmeldungen abgeglichen.</p>
+      </div>
+    </section>
+
+    <!-- 4 Treffer -->
+    <section id="screen-treffer" class="screen">
+      <p class="eyebrow">PB-03 · PB-04 · PB-06 · US3 · F-040 · F-041</p>
+      <h2>Möglicher Treffer</h2>
+      <div class="push" role="note">
+        <div class="ic" aria-hidden="true">🔔</div>
+        <div><b>Möglicher Treffer für Ihren Rucksack!</b><small>Push-Nachricht an Lena (simuliert)</small></div>
+      </div>
+      <div class="pair">
+        <div class="tile"><b>Ihre Verlustmeldung</b><p>Schwarzer Rucksack · S-Bahn S3 · 17:30–18:15 Uhr</p><span class="pill">VM-2026-0142</span></div>
+        <div class="tile"><b>Gefundener Gegenstand</b><p>Schwarzer Eastpak-Rucksack · Endhaltestelle · 20:10 Uhr</p><span class="pill">FM-2026-0087</span></div>
+      </div>
+      <div class="score"><b>100</b><span>von 100 Punkten · Treffer ab 70</span></div>
+      <div class="bar" aria-hidden="true"><i></i></div>
+      <div class="chips"><span>Kategorie stimmt</span><span>Ort 30</span><span>Zeit 30</span><span>Farbe 20</span><span>Marke/Stichwort 20</span></div>
+      <div class="row">
+        <button class="btn" type="button" id="isMine">Das ist meiner</button>
+        <button class="btn ghost" type="button" id="notifyButton">Push erneut anzeigen</button>
+      </div>
+    </section>
+
+    <!-- 5 Nachweis und QR -->
+    <section id="screen-abholung" class="screen">
+      <p class="eyebrow">PB-07 · PB-08 · US5 · US6 · F-060 · F-070 (nur QR-Code)</p>
+      <h2>Eigentum nachweisen</h2>
+      <p class="muted">Beantworten Sie die Kontrollfrage zu einem nicht öffentlichen Merkmal.</p>
+      <div class="quote">
+        <p><b>Welche Marke hat Lenas Laptop?</b></p>
+        <p class="small muted">Demo-Antwort für diesen Prototyp: <b>Lenovo</b></p>
+      </div>
+      <form id="proofForm">
+        <div class="field"><label for="proofAnswer">Ihre Antwort</label><input id="proofAnswer" autocomplete="off" required></div>
+        <p id="attemptInfo" class="muted small">Fehlversuche: 0 von 2</p>
+        <div class="row"><button id="proofButton" class="btn" type="submit">Antwort prüfen</button></div>
+      </form>
+      <div id="proofSuccess" class="box" hidden>
+        <h3>Eigentum bestätigt</h3>
+        <p>Die Fundsache ist für Lena reserviert. Die Abholung erfolgt zu den Öffnungszeiten des Fundbüros.</p>
+      </div>
+      <div id="qrSection" hidden>
+        <hr class="divider">
+        <h3 style="margin-top:0">QR-Code für die Abholung</h3>
+        <p class="muted small">Nur eine Beispielgrafik, nicht scanbar. Der QR-Code ersetzt nicht die Ausweisprüfung. Bitte Ausweis mitbringen.</p>
+        <div class="qr-wrap">
+          <div id="qrMock" class="qr" role="img" aria-label="Nicht scanbare QR-Code-Beispielgrafik"></div>
+          <div><p style="margin:0"><b>Abholcode ABH-2026-0042</b></p><p class="muted" style="margin:2px 0">Lena Hoffmann · VM-2026-0142</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 Herausgabe -->
+    <section id="screen-verwaltung" class="screen">
+      <p class="eyebrow">PB-09 · PB-10 · US7 · US8 · F-080 · F-090</p>
+      <h2>Fundsache und Herausgabe</h2>
+      <p class="muted">Klaus verwaltet den eingegangenen Rucksack und bearbeitet Lenas Abholung.</p>
+      <div class="pair">
+        <div class="tile"><b>Fundsache FM-2026-0087</b><p>Schwarzer Eastpak-Rucksack mit rotem Anhänger</p><p class="muted">Verknüpfte Meldung VM-2026-0142</p></div>
+        <div class="tile"><b>Abholung</b><p>Lena Hoffmann · Code ABH-2026-0042</p><p class="muted">Zu den Öffnungszeiten</p></div>
+      </div>
+
+      <h3>Lagerort und Status</h3>
+      <form id="managementForm">
+        <div class="grid-2">
+          <div class="field"><label for="storageLocation">Lagerort</label><input id="storageLocation" value="Regal B · Fach 12"></div>
+          <div class="field"><label for="itemStatus">Status</label>
+            <select id="itemStatus"><option selected>Eingelagert</option><option>Reserviert</option><option>Herausgegeben</option></select>
+          </div>
+        </div>
+        <button class="btn ghost" type="submit">Speichern</button>
+      </form>
+
+      <hr class="divider">
+      <h3 style="margin-top:0">Herausgabe dokumentieren</h3>
+      <p class="muted small">Klaus scannt den QR-Code und prüft Lenas Ausweis.</p>
+      <div class="row" style="margin-top:8px">
+        <button id="scanButton" class="btn ghost" type="button">QR-Code scannen</button>
+        <button id="invalidQrButton" class="btn ghost" type="button">Ungültigen QR-Code testen</button>
+      </div>
+      <p id="scanResult" class="notice" style="margin-top:16px" hidden></p>
+      <div id="identityCheck" hidden>
+        <label class="check"><input id="idChecked" type="checkbox"> Ausweis von Lena Hoffmann geprüft</label>
+        <div class="row" style="margin-top:0"><button id="releaseButton" class="btn" type="button" disabled>Herausgabe bestätigen</button></div>
+        <div class="field" style="margin-top:22px">
+          <label for="denialReason">Herausgabe verweigern, Grund</label>
+          <input id="denialReason" placeholder="z. B. Eigentum unklar">
+        </div>
+        <button id="denyButton" class="btn danger" type="button">Herausgabe verweigern</button>
+      </div>
+      <div id="handoverRecord" class="box" hidden>
+        <h3>Herausgabe protokolliert</h3>
+        <dl id="recordDetails"></dl>
+        <p class="muted small" style="margin-top:12px">Das Protokoll enthält keine Namen und kann nicht geändert werden.</p>
+      </div>
+      <p id="denialRecord" class="notice warn" style="margin-top:16px" hidden></p>
+    </section>
+  </main>
+
+  <div class="pager" id="pager" hidden>
+    <button class="btn ghost" type="button" id="prevButton">Zurück</button>
+    <button class="btn" type="button" id="nextButton">Weiter</button>
+  </div>
+  <p class="foot">Alle Personen, Meldungen und Nachrichten sind Beispieldaten. Es wird nichts übertragen oder gespeichert.</p>
+</div>
+
+<script>
+  const order = ["start", "konto", "verlust", "fund", "treffer", "abholung", "verwaltung"];
+  const persons = {
+    konto: ["L", "Lena Hoffmann · Verliererin"], verlust: ["L", "Lena Hoffmann · Verliererin"],
+    fund: ["T", "Tom Weber · Finder"], treffer: ["L", "Lena Hoffmann · Verliererin"],
+    abholung: ["L", "Lena Hoffmann · Verliererin"], verwaltung: ["K", "Klaus Brandt · Sachbearbeiter"]
+  };
+  const screens = [...document.querySelectorAll(".screen")];
+  const statusMessage = document.getElementById("statusMessage");
+  const done = new Set();
+  let current = "start", failedProofAttempts = 0, qrScanned = false, handoverComplete = false;
+  const $ = (id) => document.getElementById(id);
+
+  function setNotice(text, kind = "") {
+    statusMessage.textContent = text;
+    statusMessage.className = "notice" + (kind ? " " + kind : "");
+    statusMessage.hidden = !text;
+  }
+
+  function updateChrome() {
+    document.querySelectorAll("#steps li").forEach((li) => {
+      li.classList.toggle("cur", li.dataset.step === current);
+      li.classList.toggle("done", done.has(li.dataset.step));
+      const b = li.querySelector("button");
+      if (li.dataset.step === current) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+    });
+    const who = $("who"), p = persons[current];
+    who.hidden = !p;
+    if (p) who.innerHTML = `<i>${p[0]}</i>${p[1]}`;
+    const i = order.indexOf(current);
+    $("pager").hidden = current === "start";
+    $("prevButton").textContent = i <= 1 ? "Zur Startseite" : "Zurück";
+    const last = i === order.length - 1;
+    $("nextButton").textContent = last ? "Von vorn beginnen" : "Weiter";
+  }
+
+  function showScreen(name) {
+    current = name;
+    screens.forEach((s) => s.classList.toggle("active", s.id === `screen-${name}`));
+    setNotice("");
+    updateChrome();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => showScreen(b.dataset.go)));
+  $("prevButton").addEventListener("click", () => showScreen(order[Math.max(0, order.indexOf(current) - 1)]));
+  $("nextButton").addEventListener("click", () => {
+    const i = order.indexOf(current);
+    if (i === order.length - 1) location.reload(); else showScreen(order[i + 1]);
+  });
+
+  /* 1 Konto */
+  $("accountForm").addEventListener("submit", (e) => {
+    e.preventDefault(); done.add("konto"); showScreen("verlust"); setNotice("Anmeldung erfolgreich (simuliert).");
+  });
+  $("registerButton").addEventListener("click", () => {
+    done.add("konto"); showScreen("verlust"); setNotice("Registrierung abgeschlossen (simuliert).");
+  });
+
+  /* 2 Verlust */
+  $("lossForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    $("lossReceipt").hidden = false; done.add("verlust"); updateChrome();
+    setNotice("Verlustmeldung VM-2026-0142 wurde gespeichert (simuliert).");
+  });
+
+  /* 3 Fund */
+  $("samplePhotoButton").addEventListener("click", () => {
+    $("photoState").textContent = "Beispielfoto des schwarzen Rucksacks ausgewählt.";
+    setNotice("Beispielfoto ausgewählt.");
+  });
+  $("foundPhoto").addEventListener("change", (e) => {
+    $("photoState").textContent = e.target.files.length ? `Ausgewählt: ${e.target.files[0].name}` : "Kein Foto ausgewählt. Die Meldung geht auch ohne Foto.";
+  });
+  $("foundForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    $("foundReceipt").hidden = false; done.add("fund"); updateChrome();
+    setNotice("Fundmeldung FM-2026-0087 gespeichert. Treffer für Lena erkannt (simuliert).");
+  });
+
+  /* 4 Treffer */
+  $("notifyButton").addEventListener("click", () => setNotice("Push-Nachricht an Lena erneut angezeigt (simuliert)."));
+  $("isMine").addEventListener("click", () => { done.add("treffer"); showScreen("abholung"); });
+
+  /* 5 Eigentumsnachweis */
+  $("proofForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (failedProofAttempts >= 2) return;
+    const answer = $("proofAnswer").value.trim().toLocaleLowerCase("de");
+    if (answer === "lenovo") {
+      $("proofSuccess").hidden = false; $("qrSection").hidden = false;
+      $("attemptInfo").textContent = "Nachweis erfolgreich.";
+      $("proofButton").disabled = true;
+      $("itemStatus").value = "Reserviert";
+      done.add("abholung"); updateChrome();
+      setNotice("Eigentum nachgewiesen. Der QR-Code wurde erzeugt (simuliert).");
+    } else {
+      failedProofAttempts += 1;
+      const remaining = 2 - failedProofAttempts;
+      $("attemptInfo").textContent = remaining
+        ? `Die Antwort stimmt nicht. Fehlversuche: ${failedProofAttempts} von 2.`
+        : "Zwei Fehlversuche: Der Zugriff ist gesperrt. Bitte weisen Sie sich im Fundbüro persönlich aus.";
+      if (!remaining) $("proofButton").disabled = true;
+      setNotice(remaining ? "Die Antwort wurde nicht bestätigt." : "Der Eigentumsnachweis ist nach zwei Fehlversuchen gesperrt.", "err");
+    }
+  });
+
+  /* 6 Verwaltung und Herausgabe */
+  $("managementForm").addEventListener("submit", (e) => {
+    e.preventDefault(); setNotice("Lagerort und Status gespeichert (simuliert).");
+  });
+  $("scanButton").addEventListener("click", () => {
+    qrScanned = true;
+    const r = $("scanResult"); r.hidden = false; r.className = "notice";
+    r.textContent = "QR-Code ABH-2026-0042 erkannt. Fundsache und Anfrage von Lena Hoffmann werden angezeigt. Bitte den Ausweis prüfen.";
+    $("identityCheck").hidden = false; $("handoverRecord").hidden = true; $("denialRecord").hidden = true;
+  });
+  $("invalidQrButton").addEventListener("click", () => {
+    qrScanned = false;
+    const r = $("scanResult"); r.hidden = false; r.className = "notice err";
+    r.textContent = "QR-Code ungültig oder abgelaufen. Es wurde keine Herausgabe dokumentiert.";
+    $("identityCheck").hidden = true;
+  });
+  $("idChecked").addEventListener("change", (e) => {
+    $("releaseButton").disabled = !e.target.checked || handoverComplete || !qrScanned;
+  });
+  $("releaseButton").addEventListener("click", () => {
+    if (!qrScanned || !$("idChecked").checked) return;
+    handoverComplete = true;
+    $("itemStatus").value = "Herausgegeben";
+    $("releaseButton").disabled = true;
+    const zeit = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" }).format(new Date());
+    $("recordDetails").innerHTML =
+      `<dt>Datum und Uhrzeit</dt><dd>${zeit}</dd><dt>Fund-ID</dt><dd>FM-2026-0087</dd>` +
+      `<dt>Meldenummer</dt><dd>VM-2026-0142</dd><dt>Bearbeiter-ID</dt><dd>B-07</dd>` +
+      `<dt>Nutzer</dt><dd>interne Nutzer-ID U-1</dd><dt>Ergebnis</dt><dd>Herausgegeben</dd>`;
+    $("handoverRecord").hidden = false; $("denialRecord").hidden = true;
+    done.add("verwaltung"); updateChrome();
+    setNotice("Herausgabe dokumentiert. Der Status ist „Herausgegeben“.");
+  });
+  $("denyButton").addEventListener("click", () => {
+    const reason = $("denialReason").value.trim();
+    if (!qrScanned || !reason) { setNotice("Bitte nach gültigem QR-Scan einen Grund für die Verweigerung eingeben.", "warn"); return; }
+    const d = $("denialRecord");
+    d.textContent = `Herausgabe verweigert. Grund: ${reason}. Der Status bleibt „Reserviert“.`; d.hidden = false;
+    $("itemStatus").value = "Reserviert";
+  });
+
+  /* Beispielgrafik für den QR-Code (nicht scanbar) */
+  (function buildQr() {
+    const n = 21, host = $("qrMock"); let h = 42;
+    const rnd = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const finder = (x, y) => {
+      const boxes = [[0, 0], [14, 0], [0, 14]];
+      for (const [bx, by] of boxes) {
+        const fx = x - bx, fy = y - by;
+        if (fx >= 0 && fx < 7 && fy >= 0 && fy < 7) return fx === 0 || fx === 6 || fy === 0 || fy === 6 || (fx > 1 && fx < 5 && fy > 1 && fy < 5);
+      }
+      return null;
+    };
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const f = finder(x, y), s = document.createElement("span");
+      if (f === true || (f === null && rnd() > 0.5)) s.className = "on";
+      host.append(s);
+    }
+  })();
+
+  updateChrome();
+</script>
+</body>
+</html>
