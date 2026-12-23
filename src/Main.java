@@ -1,3 +1,5 @@
+import java.util.Collections;
+
 /**
  * Startklasse zum Testen der Fundbuero-Anwendung (Normalablauf und Fehlerfall).
  */
@@ -32,12 +34,12 @@ public class Main {
         System.out.println("Anfrage eingereicht? " + eingereicht + " -> " + anfrage);
         System.out.println("Fundstatus nach Anfrage: " + rucksack.getStatus());
 
-        // 4. Eigentumsnachweis pruefen und Anfrage bestaetigen
-        boolean nachweisOk = rucksack.pruefeSicherheitsmerkmal(anfrage.getEigentumsnachweis());
-        System.out.println("Eigentumsnachweis gueltig? " + nachweisOk);
-        if (nachweisOk) {
-            anfrage.bestaetigen();
-        }
+        // 4. Eigentumsnachweis ueber das fachliche API pruefen
+        IRueckgabeAPI rueckgabeAPI =
+                new RueckgabeVerwaltung(Collections.singletonList(anfrage));
+        PruefErgebnis pruefergebnis = rueckgabeAPI.pruefeEigentumsnachweis(
+                anfrage.getAnfrageId(), anfrage.getEigentumsnachweis());
+        System.out.println("Eigentumsnachweis gueltig? " + pruefergebnis.isErfolgreich());
         System.out.println("Nach Bestaetigung: " + anfrage);
         System.out.println("Fundstatus jetzt:  " + rucksack.getStatus());
 
