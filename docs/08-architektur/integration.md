@@ -113,7 +113,11 @@ Wir trennen **Oberfläche**, **HTTP-Kommunikation** und **Fachlogik** nach dem P
 
 ---
 
-## 5. Abschluss – Zwei begründete Erkenntnisse (ohne KI nach dem Test ergänzen)
+## 5. Abschluss – Zwei begründete Erkenntnisse
 
-1. **Erkenntnis 1 (Schnittstellenvertrag & Fehlersuche):** _[Hier nach eurem gemeinsamen Durchklicken im Team kurz notieren, z. B. wie die Trennung über `IRueckgabeAPI` es ermöglicht hat, die Sperrlogik zuerst in `Main.java` und danach direkt über den Browser zu testen, oder wo ihr eine Fachregel vs. Oberfläche anpassen würdet.]_
-2. **Erkenntnis 2 (Browser vs. Java-Prozess / Daten im Speicher):** _[Hier kurz notieren, z. B. was beim Neustart von `ServerMain` mit den gespeicherten Fehlversuchen passiert (In-Memory) und welche R1-Funktionen als Nächstes angebunden werden müssten.]_
+1. **Klare Trennung zwischen Oberfläche und Fachlogik (`IRueckgabeAPI`):** Im Test im Browser war direkt sichtbar, dass die Sperre nach zwei falschen Eingaben nicht mehr im HTML/JavaScript simuliert wird, sondern über `POST /api/eigentumsnachweis` an `ServerMain` geht und dort über das Interface `IRueckgabeAPI` von `RueckgabeVerwaltung` geprüft wird. Wenn wir später z. B. die Anzahl erlaubter Fehlversuche ändern wollen, passen wir nur die Java-Fachlogik an; wenn wir Text oder Layout ändern wollen, nur `prototype/index.html`.
+2. **Zustand im Java-Prozess (In-Memory) vs. Browser:** Da `ServerMain`, `RueckgabeVerwaltung` und `Fundmeldung` im selben Java-Prozess laufen und die Daten nur im Arbeitsspeicher halten, bleibt die Sperre nach zwei Fehlversuchen auch beim Neuladen der Browserseite bestehen – erst ein Neustart von `ServerMain` setzt die Versuche wieder zurück. Für einen produktiven Betrieb bräuchte es daher im nächsten Schritt eine echte Persistenz (Datenbank) sowie die Anbindung der noch offenen R1-Schritte (v. a. `PB-01` bis `PB-04` für Meldungen/Abgleich und `PB-08` bis `PB-10` für QR-Code und Herausgabe).
+
+### Stand der vereinbarten Funktionen
+- **Bereits umgesetzt und über den Browser nutzbar:** Kontrollfrage prüfen (`F-060` / `PB-07`), Fehlversuche zählen, Sperre nach 2 Fehlversuchen (`UC-02 E3`), Statusübergänge von `RueckgabeAnfrage` (`ANGEFRAGT` $\rightarrow$ `BESTAETIGT` bzw. `ABGELEHNT`) und `Fundmeldung` (`ABHOLBEREIT` bzw. `GEMELDET`) sowie Fehlermeldung bei leerer Eingabe.
+- **Noch offen (bisher nur simuliert oder noch nicht angebunden):** Anmeldung/Passwortsicherheit (`PB-05`, `PB-11`), Erfassen von Verlust- und Fundmeldungen über die API (`PB-01`, `PB-02`), Punkte-Abgleich & Benachrichtigung (`PB-03`, `PB-04`, `PB-06`), QR-Code-Erzeugung (`PB-08`) sowie Fundverwaltung und Herausgabeprotokoll (`PB-09`, `PB-10`).

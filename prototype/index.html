@@ -280,6 +280,7 @@
       <form id="proofForm">
         <div class="field"><label for="proofAnswer">Ihre Antwort</label><input id="proofAnswer" autocomplete="off" required></div>
         <p id="attemptInfo" class="muted small">Fehlversuche: 0 von 2</p>
+        <p id="proofServerResult" class="muted small" aria-live="polite" hidden></p>
         <div class="row"><button id="proofButton" class="btn" type="submit">Antwort prüfen</button></div>
       </form>
       <div id="proofSuccess" class="box" hidden>
@@ -348,7 +349,7 @@
     <button class="btn ghost" type="button" id="prevButton">Zurück</button>
     <button class="btn" type="button" id="nextButton">Weiter</button>
   </div>
-  <p class="foot">Alle Personen, Meldungen und Nachrichten sind Beispieldaten. Es wird nichts übertragen oder gespeichert.</p>
+  <p class="foot">Die Eigentumsprüfung wird an den lokalen Server übertragen; weitere Personen, Meldungen und Nachrichten sind Beispieldaten.</p>
 </div>
 
 <script>
@@ -361,7 +362,7 @@
   const screens = [...document.querySelectorAll(".screen")];
   const statusMessage = document.getElementById("statusMessage");
   const done = new Set();
-  let current = "start", failedProofAttempts = 0, qrScanned = false, handoverComplete = false;
+  let current = "start", proofFinished = false, qrScanned = false, handoverComplete = false;
   const $ = (id) => document.getElementById(id);
 
   function setNotice(text, kind = "") {
@@ -436,25 +437,43 @@
   $("isMine").addEventListener("click", () => { done.add("treffer"); showScreen("abholung"); });
 
   /* 5 Eigentumsnachweis */
-  $("proofForm").addEventListener("submit", (e) => {
+  $("proofForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (failedProofAttempts >= 2) return;
-    const answer = $("proofAnswer").value.trim().toLocaleLowerCase("de");
-    if (answer === "lenovo") {
-      $("proofSuccess").hidden = false; $("qrSection").hidden = false;
-      $("attemptInfo").textContent = "Nachweis erfolgreich.";
-      $("proofButton").disabled = true;
-      $("itemStatus").value = "Reserviert";
-      done.add("abholung"); updateChrome();
-      setNotice("Eigentum nachgewiesen. Der QR-Code wurde erzeugt (simuliert).");
-    } else {
-      failedProofAttempts += 1;
-      const remaining = 2 - failedProofAttempts;
-      $("attemptInfo").textContent = remaining
-        ? `Die Antwort stimmt nicht. Fehlversuche: ${failedProofAttempts} von 2.`
-        : "Zwei Fehlversuche: Der Zugriff ist gesperrt. Bitte weisen Sie sich im Fundbüro persönlich aus.";
-      if (!remaining) $("proofButton").disabled = true;
-      setNotice(remaining ? "Die Antwort wurde nicht bestätigt." : "Der Eigentumsnachweis ist nach zwei Fehlversuchen gesperrt.", "err");
+    if (proofFinished) return;
+    $("proofButton").disabled = true;
+    try {
+      const response = await fetch("/api/eigentumsnachweis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ anfrageId: "A-101", antwort: $("proofAnswer").value })
+      });
+      const result = await response.json();
+      $("proofServerResult").hidden = false;
+      if (!response.ok) {
+        $("proofServerResult").textContent = result.fehler || "Die Anfrage wurde abgewiesen.";
+        setNotice($("proofServerResult").textContent, "err");
+        return;
+      }
+      $("proofServerResult").textContent =
+        `Anfrage: ${result.anfrageStatus} · Fundsache: ${result.fundStatus} · Verbleibende Versuche: ${result.verbleibendeVersuche}`;
+      $("attemptInfo").textContent = result.erfolgreich
+        ? "Nachweis erfolgreich."
+        : result.gesperrt
+          ? "Zwei Fehlversuche: Der Zugriff ist gesperrt. Bitte weisen Sie sich im Fundbüro persönlich aus."
+          : `Die Antwort stimmt nicht. Fehlversuche: ${2 - result.verbleibendeVersuche} von 2.`;
+      setNotice(result.meldung, result.erfolgreich ? "" : "err");
+      if (result.erfolgreich) {
+        $("proofSuccess").hidden = false; $("qrSection").hidden = false;
+        $("itemStatus").value = "Reserviert";
+        done.add("abholung"); updateChrome();
+      }
+      proofFinished = result.erfolgreich || result.gesperrt;
+    } catch (error) {
+      $("proofServerResult").hidden = false;
+      $("proofServerResult").textContent = "Keine gültige Antwort vom Server.";
+      setNotice("Der Eigentumsnachweis konnte nicht mit dem Server geprüft werden.", "err");
+    } finally {
+      $("proofButton").disabled = proofFinished;
     }
   });
 
